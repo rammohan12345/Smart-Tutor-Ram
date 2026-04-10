@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Tutor Ram - AZ-801: Windows Server Hybrid Advanced</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.4/babel.min.js"></script>
+<style>body{margin:0;padding:0;background:#0a0e1a}</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+
+const COURSE = {title:"AZ-801: Windows Server Hybrid Advanced Services",icon:"🔧",color:"#E3008C",desc:"Secure, cluster, recover, migrate, and monitor Windows Server hybrid environments.",
+roles:["Windows Server Hybrid Admin","Senior Systems Engineer","Disaster Recovery Engineer","Infrastructure Security Engineer","Migration Specialist","Hybrid Cloud Architect","Backup & Recovery Specialist"],
+resume:["Secured Windows Server with Credential Guard, WDAC/AppLocker, JEA, and Microsoft security baselines","Implemented failover clustering with cloud witness, CAU, Storage Replica, and stretch clusters","Configured Azure Site Recovery for Hyper-V/VMware VM replication with automated recovery plans","Migrated workloads using Azure Migrate, Storage Migration Service, and Database Migration Service","Deployed Azure Arc for hybrid management: Azure Policy, RBAC, Monitor, Defender for Cloud","Monitored with Windows Admin Center, Azure Monitor, VM Insights, and Azure Update Manager"],
+interview:[
+{q:"How would you secure Windows Server?",a:"Layered approach: Credential Guard (VBS isolates LSASS, prevents pass-the-hash). WDAC/AppLocker (only approved applications can execute). JEA (least-privilege PowerShell — DBA can restart SQL but can't touch files). Security baselines via GPO. Azure Arc extends Defender for Cloud to on-prem: JIT VM Access, Adaptive App Controls, File Integrity Monitoring. LAPS for local admin passwords. Protected Users group for admins."},
+{q:"Design a DR strategy for on-premises servers.",a:"Azure Site Recovery: replicate critical VMs to Azure with continuous replication (RPO in minutes). Recovery Plans define ordered failover: Group 1 (databases), Group 2 (app servers), Group 3 (web servers). Add automation scripts between groups (resize VMs, configure DNS).\n\nTest failover quarterly — creates isolated copy in Azure with zero production impact. Azure Backup with MARS agent for file-level recovery, MABS for full server backup. Storage Replica for block-level replication between sites."},
+{q:"How would you migrate 300 servers to Azure?",a:"Azure Migrate for discovery → dependency mapping → assessment (readiness/sizing/cost). Categorize using 6 R's: Rehost (~60% — lift-and-shift to VMs), Refactor (~15% — web apps to App Service), Replace (~10% — email to Exchange Online), Retire (~15% — decommission unused).\n\nStorage Migration Service for file servers (preserves data + permissions + identity). Database Migration Service for SQL → Azure SQL. Phased approach: pilot (10 servers) → Wave 1 (50) → Wave 2 (100) → Wave 3 (140). Timeline: 6-9 months."}
+]};
+const L = [
+{mod:"Secure Windows Server",id:"az801-1",title:"OS Hardening & Application Control",
+content:"Securing Windows Server requires multiple defensive layers working together.\n\n**Credential Guard:** Uses Virtualization-Based Security (VBS) to isolate LSASS where credentials are stored. Even with admin access, attacker CANNOT dump password hashes. Prevents pass-the-hash and pass-the-ticket — the most common lateral movement techniques. Requires UEFI, Secure Boot, TPM 2.0.\n\n**WDAC (Windows Defender Application Control):** Code integrity policies — only trusted, signed applications can execute. Base + supplemental policies. Most secure option.\n\n**AppLocker:** Application whitelisting by Publisher, Path, or File Hash. Rules for EXE, DLL, MSI, Scripts. Easier than WDAC but less secure.\n\n**JEA (Just Enough Administration):** Role-based PowerShell. DBA session only allows SQL cmdlets — can restart SQL but can't touch filesystem. Session transcripts for audit.\n\n**Security Baselines:** Microsoft recommended configs via GPO/DSC. Security Compliance Toolkit compares your settings.\n\n**Secured-Core Server:** Hardware-rooted security (TPM, DRTM). Firmware protection. VBS default. For financial/defense workloads.\n\n**Defender for Endpoint on Server:** EDR capabilities, ASR rules, automated investigation.\n\n**Interview Tip:** Credential Guard for pass-the-hash. WDAC/AppLocker for app control. JEA for least privilege. Secured-Core for highest security.",
+quiz:[{q:"Credential Guard prevents:",o:["Malware","Pass-the-hash credential theft","DDoS","Phishing"],a:1},{q:"JEA restricts:",o:["Network traffic","PowerShell to specific cmdlets per role","File access","Registry"],a:1},{q:"WDAC controls:",o:["Network connections","Which applications can execute","User access","DNS"],a:1},{q:"Secured-Core provides:",o:["Basic firewall","Hardware-rooted firmware protection with VBS","Only antivirus","Software-only security"],a:1}]},
+
+{mod:"Secure Windows Server",id:"az801-2",title:"Azure Arc & Hybrid Security",
+content:"Extend Azure security to on-premises and multi-cloud servers.\n\n**Azure Arc for Servers:** Onboard on-prem/AWS/GCP servers to Azure. Apply Azure Policy, RBAC, deploy Monitor Agent, enable Defender for Cloud. Servers appear in Azure portal alongside Azure VMs.\n\n**Defender for Cloud:** JIT VM Access — ports CLOSED by default, open only when requested for limited time, auto-close. Adaptive Application Controls — ML learns normal apps, alerts on anomalies. File Integrity Monitoring — alerts on changes to critical system files (essential on domain controllers).\n\n**Azure Sentinel Integration:** Connect Windows Security Events. Sysmon for enhanced logging. Automated playbooks (block user, reset password, create ticket — all in seconds).\n\n**Azure AD Domain Services:** Managed LDAP, Kerberos, NTLM in cloud without running DCs. Syncs one-way from Azure AD. For legacy apps needing domain join in Azure.\n\n**Network Security:** SMB encryption. IPsec rules. Windows Firewall. DNS-over-HTTPS (Server 2022+).\n\n**Interview Tip:** Azure Arc extends Azure governance to on-prem. JIT eliminates permanent port exposure. FIM on DCs. Azure AD DS for legacy app cloud migration.",
+quiz:[{q:"Azure Arc enables on-prem servers to use:",o:["Only Azure VMs","Azure Policy + RBAC + Monitor + Defender","Only networking","Only backup"],a:1},{q:"JIT VM Access:",o:["Keeps ports open always","Opens ports only when needed, auto-closes","Blocks all access","VPN only"],a:1},{q:"FIM alerts on:",o:["CPU usage","Changes to critical system files","Network latency","Storage capacity"],a:1},{q:"Azure AD Domain Services provides:",o:["Full DC management","Managed LDAP/Kerberos without running DCs","Only SSO","Only MFA"],a:1}]},
+
+{mod:"High Availability",id:"az801-3",title:"Failover Clustering",
+content:"Keep services running when servers fail.\n\n**Failover Clustering:** Multiple nodes work as one. Node fails, another takes over automatically. Quorum prevents split-brain: Node Majority, Node+Disk, Node+File Share, Cloud Witness (Azure Storage — no third site needed!).\n\n**Cluster Types:** Hyper-V Cluster (VM HA, Live Migration). SOFS (active-active file serving). SQL Always On AG (database-level HA).\n\n**Cluster-Aware Updating (CAU):** Patches nodes one at a time. VMs live-migrate. ZERO downtime.\n\n**Storage Replica:** Block-level replication. Synchronous (zero data loss) or Asynchronous. Server-to-server, cluster-to-cluster, stretch cluster.\n\n**Stretch Clustering:** Nodes across two sites. Synchronous replication. Auto cross-site failover.\n\n**Interview Tip:** Cloud witness eliminates third site. CAU for zero-downtime patching. Storage Replica for block-level DR. SQL Always On AG for database HA.",
+quiz:[{q:"Cloud witness uses:",o:["On-prem file share","Azure Storage blob","Third datacenter","USB drive"],a:1},{q:"CAU provides:",o:["Manual patching","Zero-downtime cluster patching","Only reporting","Only backup"],a:1},{q:"Storage Replica is:",o:["File copy","Block-level sync/async replication","Backup tool","VM snapshot"],a:1},{q:"SOFS serves files from:",o:["One active node","ALL nodes simultaneously","Only passive nodes","External NAS"],a:1}]},
+
+{mod:"Disaster Recovery",id:"az801-4",title:"Azure Site Recovery & Backup",
+content:"Prepare for disasters and protect data.\n\n**Azure Site Recovery (ASR):** Replicates on-prem VMs (Hyper-V/VMware) to Azure. Continuous replication. RPO minutes, RTO minutes.\n\n**Recovery Plans:** Failover ORDER: Group 1 databases → Group 2 app servers → Group 3 web servers. Add automation scripts between groups. Test failover quarterly — creates isolated copy, ZERO production impact.\n\n**Backup:** Windows Server Backup (built-in). MARS Agent (files/folders to Azure). MABS (full server, app-aware for SQL/Exchange). Long-term Azure retention.\n\n**Interview Tip:** ASR with ordered Recovery Plans. Test failover quarterly. MARS for files, MABS for servers.",
+quiz:[{q:"ASR RPO typically:",o:["Hours","Days","Minutes","Weeks"],a:2},{q:"Test failover impacts production?",o:["Yes, causes outage","No, isolated test","Sometimes","Only during maintenance"],a:1},{q:"MARS agent backs up:",o:["Full VM","Files and folders to Azure","Databases only","OS only"],a:1},{q:"Recovery Plans define:",o:["Backup schedule","Ordered failover (DB->App->Web)","Cost budgets","Network topology"],a:1}]},
+
+{mod:"Migration",id:"az801-5",title:"Server Migration & Azure Migrate",
+content:"Move workloads from on-premises to Azure.\n\n**6 Rs:** Rehost (lift-and-shift VM to Azure). Refactor (PaaS). Rearchitect (cloud-native). Rebuild (rewrite). Replace (SaaS). Retire (decommission).\n\n**Azure Migrate:** Discovery (appliance scans on-prem). Dependency Analysis (map who talks to whom). Assessment (readiness, sizing, cost). Migration (replicate, test, cutover).\n\n**Storage Migration Service:** File servers including data + permissions + identity. New server takes old name/IP. Users notice nothing.\n\n**Database Migration Service:** SQL to Azure SQL with minimal downtime.\n\n**Azure AD Domain Services:** Managed LDAP/Kerberos in cloud. No DC management. For legacy apps.\n\n**Interview Tip:** Azure Migrate for discovery first. 6 Rs framework. Storage Migration preserves identity. Phase in waves of 50.",
+quiz:[{q:"Storage Migration Service preserves:",o:["Only files","Files + permissions + identity + names/IPs","Only databases","Only large files"],a:1},{q:"Azure AD Domain Services provides:",o:["Full DC management","Managed LDAP/Kerberos without DCs","Only SSO","Only MFA"],a:1},{q:"First migration step:",o:["Start migrating","Discovery and assessment","Buy Azure","Shut down on-prem"],a:1},{q:"Rehost means:",o:["Rewrite app","Move VM as-is to Azure (lift-and-shift)","Switch to SaaS","Delete server"],a:1}]},
+
+{mod:"Monitoring",id:"az801-6",title:"Monitoring Hybrid Infrastructure",
+content:"Monitor everything across on-prem and cloud.\n\n**Windows Admin Center:** Browser-based. Real-time monitoring. Azure integration.\n\n**Azure Monitor + Arc:** On-prem servers send metrics/logs to Azure. Same KQL, dashboards, alerts as Azure VMs. Single pane of glass.\n\n**VM Insights:** Performance + dependency mapping.\n\n**Azure Update Manager:** Patch across Azure + on-prem + multi-cloud via Arc. Scheduled deployments, maintenance windows.\n\n**System Insights:** ML predictions — disk full in 14 days, CPU trending up. Proactive, not reactive.\n\n**Interview Tip:** Arc + Monitor for unified hybrid. VM Insights for dependencies. Update Manager cross-platform. System Insights for ML predictions.",
+quiz:[{q:"Azure Arc + Monitor enables:",o:["Only Azure VM monitoring","Unified on-prem and cloud monitoring","Only networking","Only storage"],a:1},{q:"System Insights provides:",o:["Manual reports","ML-based capacity predictions","Only alerts","Only logs"],a:1},{q:"Azure Update Manager supports:",o:["Azure only","Azure + on-prem + multi-cloud via Arc","Only Windows","Only Linux"],a:1},{q:"VM Insights maps:",o:["Network topology","Server dependencies (who talks to whom)","Storage layout","DNS records"],a:1}]}
+];
+
+
+function AZ801App() {
+  const [view, setView] = useState("home");
+  const [topicIdx, setTopicIdx] = useState(0);
+  const [showQuiz, setShowQuiz] = useState(false);
+  const [ans, setAns] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+  const [prog, setProg] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("az801-prog")) || {}; } catch { return {}; }
+  });
+  const [intIdx, setIntIdx] = useState(0);
+  const [intShow, setIntShow] = useState(false);
+  const topRef = useRef(null);
+
+  useEffect(() => { try { localStorage.setItem("az801-prog", JSON.stringify(prog)); } catch {} }, [prog]);
+  useEffect(() => { topRef.current?.scrollIntoView({ behavior: "smooth" }); }, [topicIdx, view]);
+
+  const topic = L[topicIdx];
+  const modules = [...new Set(L.map(l => l.mod))];
+  const getModTopics = (m) => L.filter(l => l.mod === m);
+  const pct = Math.round(Object.keys(prog).filter(k => prog[k]).length / L.length * 100);
+  const c = COURSE.color;
+
+  const renderText = (text) => {
+    if (!text) return null;
+    const lines = text.split(/\\n|\n/);
+    return lines.map((line, i) => {
+      if (!line.trim()) return <div key={i} style={{ height: 12 }} />;
+      let html = line
+        .replace(/\*\*([^*]+)\*\*/g, '<strong style="color:' + c + '">$1</strong>');
+      if (line.trim().startsWith("- ")) {
+        html = '<span style="color:' + c + ';margin-right:8px">\u25cf</span>' + line.trim().slice(2);
+      }
+      return <div key={i} style={{ marginBottom: 5, lineHeight: 1.85, fontSize: 15, color: "#dce1eb" }} dangerouslySetInnerHTML={{ __html: html }} />;
+    });
+  };
+
+  const ProgressBar = ({ p, h = 7 }) => (
+    <div style={{ width: "100%", height: h, borderRadius: h, background: "rgba(255,255,255,0.06)", overflow: "hidden" }}>
+      <div style={{ width: p + "%", height: "100%", borderRadius: h, background: "linear-gradient(90deg," + c + "," + c + "cc)", transition: "width 0.6s" }} />
+    </div>
+  );
+
+  const cardStyle = { background: "rgba(255,255,255,0.025)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 16, padding: 20, marginBottom: 12, transition: "all 0.2s" };
+  const btnStyle = { padding: "11px 22px", borderRadius: 11, border: "none", cursor: "pointer", fontWeight: 600, fontSize: 14, transition: "all 0.15s" };
+
+  // ━━━ HOME VIEW ━━━
+  if (view === "home") {
+    return (
+      <div style={{ fontFamily: "'DM Sans','Segoe UI',sans-serif", minHeight: "100vh", background: "#0a0e1a", color: "#e8ecf4" }}>
+        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+        <div style={{ maxWidth: 900, margin: "0 auto", padding: "20px 16px 60px" }}>
+          <div style={{ textAlign: "center", padding: "30px 0 20px" }}>
+            <div style={{ fontSize: 56, marginBottom: 6 }}>{COURSE.icon}</div>
+            <h1 style={{ fontSize: 28, fontWeight: 900, color: c, margin: "0 0 4px" }}>{COURSE.title}</h1>
+            <p style={{ color: "#8892a6", fontSize: 13, margin: "0 0 4px" }}>{COURSE.desc}</p>
+            <p style={{ color: "#5a6478", fontSize: 12, margin: "0 0 16px" }}>by <span style={{ color: "#FF6B35", fontWeight: 700 }}>Ram Mohan Pathak</span></p>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "center", maxWidth: 400, margin: "0 auto" }}>
+              <ProgressBar p={pct} />
+              <span style={{ fontSize: 15, fontWeight: 700, color: c }}>{pct}%</span>
+              <span style={{ fontSize: 11, color: "#5a6478" }}>{Object.keys(prog).filter(k => prog[k]).length}/{L.length}</span>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 8, margin: "0 0 20px", flexWrap: "wrap" }}>
+            {[
+              { v: L.length, l: "Lessons", ic: "\ud83d\udcd6" },
+              { v: L.reduce((a, t) => a + (t.quiz ? t.quiz.length : 0), 0), l: "Quiz Q's", ic: "\ud83d\udcdd" },
+              { v: COURSE.interview ? COURSE.interview.length : 0, l: "Interview", ic: "\ud83c\udf99\ufe0f" },
+              { v: COURSE.roles ? COURSE.roles.length : 0, l: "Roles", ic: "\ud83d\udcbc" }
+            ].map((s, i) => (
+              <div key={i} style={{ flex: "1 1 100px", ...cardStyle, textAlign: "center", padding: "12px 8px", cursor: "default" }}>
+                <div style={{ fontSize: 13 }}>{s.ic}</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: c }}>{s.v}</div>
+                <div style={{ fontSize: 10, color: "#8892a6" }}>{s.l}</div>
+              </div>
+            ))}
+          </div>
+
+          {modules.map((mod, mi) => {
+            const topics = getModTopics(mod);
+            return (
+              <div key={mi} style={{ marginBottom: 20 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                  <div style={{ width: 26, height: 26, borderRadius: 7, background: c + "20", color: c, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 13 }}>{mi + 1}</div>
+                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: c, flex: 1 }}>{mod}</h3>
+                  <span style={{ fontSize: 11, color: "#5a6478" }}>{topics.filter(t => prog[t.id]).length}/{topics.length}</span>
+                </div>
+                {topics.map((t, ti) => {
+                  const idx = L.indexOf(t);
+                  const done = prog[t.id];
+                  return (
+                    <div key={t.id} onClick={() => { setTopicIdx(idx); setShowQuiz(false); setAns({}); setSubmitted(false); setView("topic"); }}
+                      style={{ ...cardStyle, display: "flex", alignItems: "center", gap: 10, padding: 14, cursor: "pointer", borderColor: done ? "#34d39930" : "rgba(255,255,255,0.04)" }}
+                      onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.05)"; }}
+                      onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.025)"; }}>
+                      <div style={{ width: 32, height: 32, borderRadius: "50%", background: done ? "#34d39912" : "rgba(255,255,255,0.03)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, flexShrink: 0, color: done ? "#34d399" : "#5a6478" }}>
+                        {done ? "\u2705" : (mi + 1) + "." + (ti + 1)}
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 600, fontSize: 13, color: "#e8ecf4" }}>{t.title}</div>
+                        {t.quiz && <div style={{ fontSize: 10, color: "#5a6478", marginTop: 2 }}>\ud83d\udcdd {t.quiz.length} quiz questions</div>}
+                      </div>
+                      <span style={{ fontSize: 16, color: "#5a6478" }}>\u2192</span>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 8 }}>
+            {COURSE.interview && COURSE.interview.length > 0 && (
+              <div style={{ ...cardStyle, cursor: "pointer" }} onClick={() => setView("interview")}>
+                <h3 style={{ margin: "0 0 4px", fontSize: 15, color: "#a78bfa" }}>\ud83c\udf99\ufe0f Interview Prep</h3>
+                <p style={{ fontSize: 11, color: "#8892a6", margin: 0 }}>{COURSE.interview.length} Q&As with model answers</p>
+              </div>
+            )}
+            {COURSE.roles && COURSE.roles.length > 0 && (
+              <div style={{ ...cardStyle, cursor: "pointer" }} onClick={() => setView("career")}>
+                <h3 style={{ margin: "0 0 4px", fontSize: 15, color: "#34d399" }}>\ud83d\udcbc Career & Resume</h3>
+                <p style={{ fontSize: 11, color: "#8892a6", margin: 0 }}>{COURSE.roles.length} roles + resume bullets</p>
+              </div>
+            )}
+          </div>
+
+          <div style={{ textAlign: "center", padding: "20px 0", color: "#3d4556", fontSize: 10 }}>Smart Tutor Ram by Ram Mohan Pathak</div>
+        </div>
+        <style>{`*{box-sizing:border-box;margin:0}::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.06);border-radius:2px}button:hover{filter:brightness(1.08)}button:active{transform:scale(.98)}`}</style>
+      </div>
+    );
+  }
+
+  // ━━━ TOPIC VIEW ━━━
+  if (view === "topic" && topic) {
+    const score = topic.quiz ? topic.quiz.filter((q, i) => ans[i] === q.a).length : 0;
+    return (
+      <div style={{ fontFamily: "'DM Sans','Segoe UI',sans-serif", minHeight: "100vh", background: "#0a0e1a", color: "#e8ecf4" }}>
+        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+        <div ref={topRef} />
+        <nav style={{ position: "sticky", top: 0, zIndex: 100, background: "rgba(10,14,26,0.92)", borderBottom: "1px solid rgba(255,255,255,0.05)", padding: "0 16px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 48, backdropFilter: "blur(16px)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button onClick={() => setView("home")} style={{ background: "none", border: "none", color: "#e8ecf4", cursor: "pointer", fontSize: 18 }}>\u2190</button>
+            <span style={{ fontWeight: 800, fontSize: 13, color: c }}>{COURSE.title.split(":")[0]}</span>
+          </div>
+          <span style={{ fontSize: 11, color: "#5a6478" }}>{topicIdx + 1}/{L.length}</span>
+        </nav>
+        <div style={{ maxWidth: 800, margin: "0 auto", padding: "16px 14px 60px" }}>
+          <div style={{ display: "inline-block", padding: "4px 12px", borderRadius: 16, fontSize: 11, fontWeight: 600, background: c + "18", color: c, marginBottom: 6 }}>{topic.mod}</div>
+          <h2 style={{ margin: "6px 0 14px", fontSize: 22, fontWeight: 800, color: "#e8ecf4" }}>{topic.title}</h2>
+
+          {topic.quiz && topic.quiz.length > 0 && (
+            <div style={{ display: "flex", gap: 3, marginBottom: 16, background: "rgba(255,255,255,0.02)", borderRadius: 10, padding: 3 }}>
+              <button onClick={() => setShowQuiz(false)} style={{ ...btnStyle, flex: 1, background: !showQuiz ? c : "transparent", color: !showQuiz ? "#fff" : "#8892a6" }}>\ud83d\udcd6 Lesson</button>
+              <button onClick={() => { setShowQuiz(true); setAns({}); setSubmitted(false); }} style={{ ...btnStyle, flex: 1, background: showQuiz ? c : "transparent", color: showQuiz ? "#fff" : "#8892a6" }}>\ud83d\udcdd Quiz ({topic.quiz.length})</button>
+            </div>
+          )}
+
+          {!showQuiz ? (
+            <div style={{ ...cardStyle, cursor: "default", padding: 28, lineHeight: 1.85 }}>
+              {renderText(topic.content)}
+              <div style={{ marginTop: 24, paddingTop: 14, borderTop: "1px solid rgba(255,255,255,0.06)", display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {!prog[topic.id] ? (
+                  <button onClick={() => setProg(p => ({ ...p, [topic.id]: true }))} style={{ ...btnStyle, background: "#34d399", color: "#000" }}>\u2705 Mark Complete</button>
+                ) : (
+                  <span style={{ display: "inline-block", padding: "8px 16px", borderRadius: 16, fontSize: 12, fontWeight: 600, background: "#34d39918", color: "#34d399" }}>\u2705 Completed</span>
+                )}
+                {topicIdx < L.length - 1 && (
+                  <button onClick={() => { setTopicIdx(topicIdx + 1); setShowQuiz(false); setAns({}); setSubmitted(false); }} style={{ ...btnStyle, background: c + "20", color: c }}>Next \u2192</button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div>
+              {topic.quiz.map((q, qi) => {
+                const sel = ans[qi];
+                const isRight = submitted && sel === q.a;
+                const isWrong = submitted && sel !== undefined && sel !== q.a;
+                return (
+                  <div key={qi} style={{ ...cardStyle, cursor: "default", borderColor: isRight ? "#34d39930" : isWrong ? "#f8717130" : "rgba(255,255,255,0.04)" }}>
+                    <p style={{ margin: "0 0 12px", fontWeight: 700, fontSize: 14, color: "#e8ecf4" }}>Q{qi + 1}: {q.q}</p>
+                    {q.o.map((opt, oi) => {
+                      const isSel = sel === oi;
+                      const green = submitted && oi === q.a;
+                      const red = submitted && isSel && oi !== q.a;
+                      return (
+                        <button key={oi} onClick={() => !submitted && setAns(p => ({ ...p, [qi]: oi }))}
+                          style={{ display: "block", width: "100%", textAlign: "left", padding: "12px 16px", marginBottom: 6, borderRadius: 10,
+                            border: "1px solid " + (green ? "#34d39930" : red ? "#f8717130" : isSel ? c + "30" : "transparent"),
+                            background: green ? "#34d39912" : red ? "#f8717112" : isSel ? c + "12" : "rgba(255,255,255,0.02)",
+                            color: green ? "#34d399" : red ? "#f87171" : isSel ? c : "#e8ecf4",
+                            cursor: submitted ? "default" : "pointer", fontWeight: 500, fontSize: 13 }}>
+                          {String.fromCharCode(65 + oi)}. {opt}{green ? " \u2705" : ""}{red ? " \u274c" : ""}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+              {!submitted ? (
+                <button onClick={() => setSubmitted(true)} disabled={Object.keys(ans).length !== topic.quiz.length}
+                  style={{ ...btnStyle, width: "100%", padding: 13, fontSize: 15, background: c, color: "#fff", opacity: Object.keys(ans).length === topic.quiz.length ? 1 : 0.4 }}>Submit Answers</button>
+              ) : (
+                <div style={{ ...cardStyle, cursor: "default", textAlign: "center" }}>
+                  <div style={{ fontSize: 36 }}>{score === topic.quiz.length ? "\ud83c\udf89" : "\ud83d\udcda"}</div>
+                  <h3 style={{ margin: "6px 0", color: "#e8ecf4" }}>Score: {score}/{topic.quiz.length}</h3>
+                  <div style={{ display: "flex", gap: 6, justifyContent: "center", marginTop: 10 }}>
+                    <button onClick={() => { setAns({}); setSubmitted(false); }} style={{ ...btnStyle, background: c + "20", color: c }}>Retry</button>
+                    {topicIdx < L.length - 1 && <button onClick={() => { setTopicIdx(topicIdx + 1); setShowQuiz(false); setAns({}); setSubmitted(false); }} style={{ ...btnStyle, background: c, color: "#fff" }}>Next \u2192</button>}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <style>{`*{box-sizing:border-box;margin:0}::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.06);border-radius:2px}button:hover{filter:brightness(1.08)}button:active{transform:scale(.98)}`}</style>
+      </div>
+    );
+  }
+
+  // ━━━ INTERVIEW VIEW ━━━
+  if (view === "interview" && COURSE.interview) {
+    const q = COURSE.interview[intIdx];
+    return (
+      <div style={{ fontFamily: "'DM Sans','Segoe UI',sans-serif", minHeight: "100vh", background: "#0a0e1a", color: "#e8ecf4" }}>
+        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+        <nav style={{ position: "sticky", top: 0, zIndex: 100, background: "rgba(10,14,26,0.92)", borderBottom: "1px solid rgba(255,255,255,0.05)", padding: "0 16px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 48, backdropFilter: "blur(16px)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button onClick={() => setView("home")} style={{ background: "none", border: "none", color: "#e8ecf4", cursor: "pointer", fontSize: 18 }}>\u2190</button>
+            <span style={{ fontWeight: 800, fontSize: 13, color: "#a78bfa" }}>\ud83c\udf99\ufe0f Interview Prep</span>
+          </div>
+          <span style={{ fontSize: 11, color: "#5a6478" }}>{intIdx + 1}/{COURSE.interview.length}</span>
+        </nav>
+        <div style={{ maxWidth: 800, margin: "0 auto", padding: "16px 14px 60px" }}>
+          <ProgressBar p={(intIdx + 1) / COURSE.interview.length * 100} h={4} />
+          <div style={{ ...cardStyle, marginTop: 14, cursor: "default" }}>
+            <p style={{ fontSize: 10, color: "#5a6478", fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 6px" }}>Interviewer asks:</p>
+            <h3 style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#e8ecf4" }}>"{q.q}"</h3>
+          </div>
+          {!intShow ? (
+            <button onClick={() => setIntShow(true)} style={{ ...btnStyle, width: "100%", padding: 13, fontSize: 15, background: "linear-gradient(135deg, #7c3aed, #ec4899)", color: "#fff", marginTop: 8 }}>\ud83d\udca1 Reveal Model Answer</button>
+          ) : (
+            <div style={{ ...cardStyle, marginTop: 8, cursor: "default", borderColor: "#7c3aed25" }}>
+              <p style={{ fontSize: 10, color: "#a78bfa", fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 8px" }}>Model Answer:</p>
+              {renderText(q.a)}
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 6, marginTop: 12 }}>
+            <button onClick={() => { setIntIdx(i => i - 1); setIntShow(false); }} disabled={intIdx === 0} style={{ ...btnStyle, flex: 1, background: "rgba(255,255,255,0.04)", color: "#e8ecf4", opacity: intIdx === 0 ? 0.3 : 1 }}>\u2190 Prev</button>
+            <button onClick={() => { setIntIdx(i => i + 1); setIntShow(false); }} disabled={intIdx === COURSE.interview.length - 1} style={{ ...btnStyle, flex: 1, background: c, color: "#fff", opacity: intIdx === COURSE.interview.length - 1 ? 0.3 : 1 }}>Next \u2192</button>
+          </div>
+        </div>
+        <style>{`*{box-sizing:border-box;margin:0}::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.06);border-radius:2px}button:hover{filter:brightness(1.08)}button:active{transform:scale(.98)}`}</style>
+      </div>
+    );
+  }
+
+  // ━━━ CAREER VIEW ━━━
+  if (view === "career") {
+    return (
+      <div style={{ fontFamily: "'DM Sans','Segoe UI',sans-serif", minHeight: "100vh", background: "#0a0e1a", color: "#e8ecf4" }}>
+        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+        <nav style={{ position: "sticky", top: 0, zIndex: 100, background: "rgba(10,14,26,0.92)", borderBottom: "1px solid rgba(255,255,255,0.05)", padding: "0 16px", display: "flex", alignItems: "center", height: 48, gap: 8, backdropFilter: "blur(16px)" }}>
+          <button onClick={() => setView("home")} style={{ background: "none", border: "none", color: "#e8ecf4", cursor: "pointer", fontSize: 18 }}>\u2190</button>
+          <span style={{ fontWeight: 800, fontSize: 13, color: "#34d399" }}>\ud83d\udcbc Career Guide</span>
+        </nav>
+        <div style={{ maxWidth: 800, margin: "0 auto", padding: "16px 14px 60px" }}>
+          {COURSE.roles && (
+            <div style={{ ...cardStyle, cursor: "default" }}>
+              <h3 style={{ margin: "0 0 12px", fontSize: 17, color: "#34d399" }}>\ud83d\udcbc Roles After This Certification</h3>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {COURSE.roles.map((r, i) => <span key={i} style={{ display: "inline-block", padding: "6px 14px", borderRadius: 18, fontSize: 12, fontWeight: 600, background: "#34d39912", color: "#34d399" }}>{r}</span>)}
+              </div>
+            </div>
+          )}
+          {COURSE.resume && (
+            <div style={{ ...cardStyle, cursor: "default" }}>
+              <h3 style={{ margin: "0 0 12px", fontSize: 17, color: c }}>\ud83d\udcc4 Resume Bullet Points</h3>
+              {COURSE.resume.map((b, i) => (
+                <div key={i} style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+                  <span style={{ color: c, fontSize: 14, marginTop: 3, flexShrink: 0 }}>\u25cf</span>
+                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.65, color: "#e8ecf4" }}>{b}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <style>{`*{box-sizing:border-box;margin:0}::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.06);border-radius:2px}button:hover{filter:brightness(1.08)}button:active{transform:scale(.98)}`}</style>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(AZ801App));
+</script>
+</body>
+</html>
